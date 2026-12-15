@@ -11,6 +11,12 @@
 //   SkyCloud.card(json, cb)          -> {ok, png: base64} the picture of a code, to look at and to share
 //   SkyCloud.share(code, cb)         -> {ok, how: share | download} the picture, shared or saved
 //   SkyCloud.urlCode()               -> a code in the address (?code=XMAS26), or ""
+//   SkyCloud.join(by, cb)            -> {ok, had, by}     this player was invited by `by` (once; the server keeps it)
+//   SkyCloud.report(min, q, cb)      -> {ok} or {ok: false, why: slow, min, q}   active minutes and quests, in all
+//   SkyCloud.friends(cb)             -> {ok, friends: [{id, min, q, made}]}      everybody this player has invited
+//   SkyCloud.invite(cb)              -> {ok, url}         the link for a friend
+//   SkyCloud.shareLink(url, cb)      -> {ok, how: share | copy}
+//   SkyCloud.inviter()               -> who invited this player (from the invite link), or ""
 window.SkyCloud = (function () {
 	const API_KEY = 'AIzaSyBfx9MJyhXQyE-O-kLeXhy8GGWo9Cknvks';
 	const PROJECT = 'skyfall-io';
@@ -290,6 +296,109 @@ window.SkyCloud = (function () {
 		return { ok: true, how: 'download' };
 	}
 
+	// --- friends (KONZEPT_TOKENS.md E2): the invited one reports how much he has played, who invited him reads it ---
+	async function join(by) {
+		await token();
+		const had = await call('GET', '/players/' + me.uid);
+		if (had.status === 200) return { ok: true, had: true, by: plain(had.data.fields).by };
+		if (had.status !== 404) return { ok: false, why: 'net' };
+		const r = await call('POST', ':commit', {
+			writes: [{
+				update: { name: DOC + '/players/' + me.uid, fields: typed({ by: String(by), min: 0, q: 0 }) },
+				updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }, { fieldPath: 'made', setToServerValue: 'REQUEST_TIME' }],
+				currentDocument: { exists: false },
+			}],
+		});
+		return r.status === 200 ? { ok: true, had: false, by: String(by) } : { ok: false, why: r.status === 403 ? 'no' : 'net' };
+	}
+
+	// so many active minutes and quests in all (they only grow; the rules let them grow no faster than time goes by)
+	async function report(min, q) {
+		await token();
+		const r = await call('POST', ':commit', {
+			writes: [{
+				update: { name: DOC + '/players/' + me.uid, fields: typed({ min: Math.floor(min), q: Math.floor(q) }) },
+				updateMask: { fieldPaths: ['min', 'q'] },
+				updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }],
+				currentDocument: { exists: true },
+			}],
+		});
+		if (r.status === 200) return { ok: true };
+		// too fast for the rules (a clock that runs ahead): what the server has, to go on from there
+		const had = await call('GET', '/players/' + me.uid);
+		return had.status === 200 ? { ok: false, why: 'slow', min: plain(had.data.fields).min, q: plain(had.data.fields).q } : { ok: false, why: 'net' };
+	}
+
+	async function friends() {
+		await token();
+		const r = await call('POST', ':runQuery', {
+			structuredQuery: {
+				from: [{ collectionId: 'players' }],
+				where: { fieldFilter: { field: { fieldPath: 'by' }, op: 'EQUAL', value: { stringValue: me.uid } } },
+				limit: 100,
+			},
+		});
+		if (r.status !== 200) return { ok: false, why: 'net' };
+		const list = (Array.isArray(r.data) ? r.data : []).filter((x) => x.document).map((x) => {
+			const f = plain(x.document.fields);
+			return { id: x.document.name.split('/').pop(), min: f.min || 0, q: f.q || 0, made: f.made || 0 };
+		});
+		list.sort((a, b) => a.made - b.made);
+		return { ok: true, friends: list };
+	}
+
+	function sdk() {
+		try {
+			return window.CGBridge && window.CGBridge.sdk ? window.CGBridge.sdk() : null;
+		} catch (e) {
+			return null;
+		}
+	}
+
+	// the link that brings a friend: CrazyGames' own invite link there, this page with ?ref= elsewhere
+	async function invite() {
+		await token();
+		let url = '';
+		const s = sdk();
+		try {
+			if (s && s.environment === 'crazygames' && s.game && s.game.inviteLink) url = s.game.inviteLink({ ref: me.uid });
+		} catch (e) { url = ''; }
+		if (!url) url = location.origin + location.pathname + '?ref=' + encodeURIComponent(me.uid);
+		return { ok: true, url: url, uid: me.uid };
+	}
+
+	async function shareLink(url) {
+		const text = 'Fight with me in Skyfall.io! We both get rewards when you play.';
+		try {
+			if (navigator.share && (!navigator.canShare || navigator.canShare({ url }))) {
+				await navigator.share({ title: 'Skyfall.io', text: text, url: url });
+				return { ok: true, how: 'share' };
+			}
+		} catch (e) {
+			if (e && e.name === 'AbortError') return { ok: false, why: 'cancel' };
+		}
+		try {
+			await navigator.clipboard.writeText(url);
+			return { ok: true, how: 'copy' };
+		} catch (e) {
+			return { ok: false, why: 'copy', url: url };
+		}
+	}
+
+	function inviter() {
+		let by = '';
+		const s = sdk();
+		try {
+			if (s && s.game && s.game.getInviteParam) by = s.game.getInviteParam('ref') || '';
+		} catch (e) { by = ''; }
+		if (!by) {
+			try {
+				by = new URLSearchParams(location.search).get('ref') || '';
+			} catch (e) { by = ''; }
+		}
+		return /^[A-Za-z0-9]{6,63}$/.test(by) ? by : '';
+	}
+
 	function answer(p, cb) {
 		p.then((r) => cb(JSON.stringify(r))).catch((e) => cb(JSON.stringify({ ok: false, why: 'net', err: String(e).slice(0, 120) })));
 	}
@@ -299,6 +408,13 @@ window.SkyCloud = (function () {
 		gift: (tokens, why, cb) => answer(gift(Number(tokens), String(why)), cb),
 		card: (json, cb) => answer(card(JSON.parse(json)).then((c) => ({ ok: true, png: c.toDataURL('image/png').split(',')[1] })), cb),
 		share: (code, cb) => answer(share(String(code)), cb),
+		join: (by, cb) => answer(join(String(by)), cb),
+		report: (min, q, cb) => answer(report(Number(min), Number(q)), cb),
+		friends: (cb) => answer(friends(), cb),
+		invite: (cb) => answer(invite(), cb),
+		shareLink: (url, cb) => answer(shareLink(String(url)), cb),
+		inviter: () => inviter(),
+		uid: () => (me ? me.uid : ''),
 		urlCode: () => {
 			try {
 				return clean(new URLSearchParams(location.search).get('code') || '');
