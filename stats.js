@@ -41,7 +41,7 @@ window.XPStats = (function () {
 
 	const safe = (fn, fb) => { try { return fn(); } catch (e) { return fb; } };
 	const get = (k) => safe(() => JSON.parse(localStorage.getItem(k) || 'null'), null);
-	const put = (k, v) => safe(() => localStorage.setItem(k, JSON.stringify(v)));
+	const put = (k, v) => window.xpWiped || safe(() => localStorage.setItem(k, JSON.stringify(v))); // (nothing after "delete my progress")
 	const clean = (v, max) => {
 		if (v === true) return '1';
 		if (v === false) return '0';

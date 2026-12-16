@@ -33,6 +33,7 @@ window.SkyCloud = (function () {
 	}
 
 	function keep() {
+		if (window.xpWiped) return; // (deleted: a new one next time)
 		try {
 			localStorage.setItem(STORE, JSON.stringify(me));
 		} catch (e) { /* private mode: a new one next time */ }
