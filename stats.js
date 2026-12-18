@@ -10,8 +10,8 @@
 // Names and values: letters, digits and "_" only (ByteBrew drops the rest).
 window.XPStats = (function () {
 	// ByteBrew dashboard > the game > Game Settings > Web app keys
-	const APP_ID = '';
-	const APP_KEY = '';
+	const APP_ID = 'FOoDN5Ds6';
+	const APP_KEY = 'U1+zb2Bai65aOofCLNhGJ1PLQAXVqTgMtWu+xS1VViOzmUJci3a/P/3dFq4oAjbC';
 
 	const LIVE = 'xp_live'; // the running session's last sign of life
 	const BYE = 'xp_bye'; // the last session that ended with a goodbye (its start time)

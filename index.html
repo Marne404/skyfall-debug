@@ -412,7 +412,7 @@ const GODOT_THREADS_ENABLED = false;
 	}, 2600);
 
 	await window.CGBridge.init();
-	if (stats) stats.init(window.CGBridge.sdk(), '0.24.1'); // (tools/build.sh puts the version in)
+	if (stats) stats.init(window.CGBridge.sdk(), '0.24.2'); // (tools/build.sh puts the version in)
 	window.CGBridge.loadingStart();
 
 	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
