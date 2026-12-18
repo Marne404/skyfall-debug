@@ -158,6 +158,11 @@ window.XPStats = (function () {
 		if (ctx.here && ctx.here.map !== undefined) send('leave_map', Object.assign({ how }, ctx.here));
 		if (ctx.aim) send('leave_aim', Object.assign({ how }, ctx.aim));
 		if (ctx.device) send('leave_device', Object.assign({ how, act_sec: active, heap: heap() }, ctx.device));
+		// (the session in order - places with seconds, windows, kills, death choices: ByteBrew keeps no single events per player)
+		if (ctx.story) {
+			const st = String(ctx.story).replace(/[^A-Za-z0-9_]+/g, '_');
+			send('leave_story', { how, why: why(), act_sec: active, s1: st.slice(0, 60), s2: st.slice(60, 120), s3: st.slice(120, 180), s4: st.slice(180, 240), len: st.length });
+		}
 	}
 
 	function beat(end) {
