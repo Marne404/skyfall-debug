@@ -426,7 +426,7 @@ window.CGBridge = (function () {
 </div>
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6125488,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6126480,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 (async function () {
 	const fill = document.getElementById('fill');
@@ -442,6 +442,9 @@ const GODOT_THREADS_ENABLED = false;
 	canvas.addEventListener('pointerdown', () => canvas.focus());
 	// the experimental site (and ?testads=1): everything as in the Full Launch, a test window instead of a video (cg_sdk.gd)
 	window.SKYFALL_TEST_ADS = /\/skyfall-debug\//.test(location.pathname) || /[?&]testads=1/.test(location.search);
+	// the developer console (console.gd): only there and on test servers of this computer, never on the public site or CrazyGames
+	window.SKYFALL_CONSOLE = /\/skyfall-debug\//.test(location.pathname)
+		|| /^(localhost|127\.|10\.|192\.168\.|100\.)|\.ts\.net$/.test(location.hostname);
 	const tips = ['Every hit gives XP - every level a better sword', 'Fall from the sky into a new world', 'Take revenge: it pays double',
 		'Vote for the next map on the island in the sky', 'Open chests for skins, hats and swords', 'Duck when the train whistles'];
 	const tip = document.getElementById('tip');
@@ -453,7 +456,7 @@ const GODOT_THREADS_ENABLED = false;
 	}, 2600);
 
 	await window.CGBridge.init();
-	if (stats) stats.init(window.CGBridge.sdk(), '0.24.5'); // (tools/build.sh puts the version in)
+	if (stats) stats.init(window.CGBridge.sdk(), '0.24.6'); // (tools/build.sh puts the version in)
 	window.CGBridge.loadingStart();
 
 	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
