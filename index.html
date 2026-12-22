@@ -94,6 +94,9 @@ html, body {
 	text-shadow: 2px 0 #14141c, -2px 0 #14141c, 0 2px #14141c, 0 -2px #14141c, 2px 2px #14141c, -2px 2px #14141c, 2px -2px #14141c, -2px -2px #14141c;
 	transition: opacity 0.25s;
 }
+@media (max-width: 700px) {
+	#tip { min-height: 2.5em; } /* (always room for two lines: the bar does not jump) */
+}
 #notice {
 	display: none;
 	max-width: 80vw;
@@ -421,7 +424,7 @@ window.CGBridge = (function () {
 	<div id="clouds"></div>
 	<img id="logo" src="logo.png" alt="Skyfall.io">
 	<div id="bar"><div id="fill"></div></div>
-	<div id="tip">Every hit gives XP - every level a better sword</div>
+	<div id="tip">&nbsp;</div>
 	<div id="notice"></div>
 </div>
 <script src="index.js"></script>
@@ -445,18 +448,54 @@ const GODOT_THREADS_ENABLED = false;
 	// the developer console (console.gd): only there and on test servers of this computer, never on the public site or CrazyGames
 	window.SKYFALL_CONSOLE = /\/skyfall-debug\//.test(location.pathname)
 		|| /^(localhost|127\.|10\.|192\.168\.|100\.)|\.ts\.net$/.test(location.hostname);
-	const tips = ['Every hit gives XP - every level a better sword', 'Fall from the sky into a new world', 'Take revenge: it pays double',
-		'Vote for the next map on the island in the sky', 'Open chests for skins, hats and swords', 'Duck when the train whistles'];
+	// (short, and true: every one was checked against the rules of the game; no keys in them, many play by touch)
+	const tips = [
+		'Every kill drops XP - every upgrade makes you stronger',
+		'Fall from the sky into a new world',
+		'Revenge on your last killer gives extra XP',
+		'Vote for the next map on the island in the sky',
+		'Open chests for skins, hats and swords',
+		'Hit while you are falling: that is a critical hit',
+		'The number over a head is the XP you can win',
+		'Carry a lot of XP and everybody wants it',
+		'Sneak up from behind: nobody hears you coming',
+		'Hit a chest with your sword to break it open',
+		'A golden apple heals you and adds golden hearts',
+		'Throw a warp pearl: where it lands, you stand',
+		'Look up! Sometimes the loot falls from the sky',
+		'Jump pads are a good way out of a bad fight',
+		'5 kills in a row give you golden hearts',
+		'Giant slayer: extra XP for beating somebody much stronger',
+		'Max gear? Now hold the crown for 60 seconds',
+		'Hold the crown, then stay the king as long as you can',
+		'Falling off the edge costs you half your XP',
+		'Need a break? Your life waits for you in the lobby',
+		'Every kill gives you stars for the pass',
+		'New quests are waiting every day',
+		'SKY TRAIN: Duck when the train whistles',
+		'STORM HARBOR: Yes, you can climb into the cannon',
+		'CLOCKWORK: The floor keeps turning',
+		'CRYSTAL CAVE: The more XP you carry, the brighter you shine',
+		'CANDY LAB: Jelly bounces, syrup sticks',
+		'HAUNTED HILL: Somebody left a light on',
+		'Everybody starts with a wooden sword',
+		'Gravity does the first half of the work',
+	];
+	for (let i = tips.length - 1; i > 0; i--) { // (another order every time: most loads are over after two or three)
+		const k = Math.floor(Math.random() * (i + 1));
+		[tips[i], tips[k]] = [tips[k], tips[i]];
+	}
 	const tip = document.getElementById('tip');
+	tip.textContent = tips[0];
 	let tipN = 0;
 	const tipTimer = setInterval(() => {
 		if (!document.getElementById('loader')) return clearInterval(tipTimer);
 		tip.style.opacity = '0';
 		setTimeout(() => { tipN = (tipN + 1) % tips.length; tip.textContent = tips[tipN]; tip.style.opacity = '1'; }, 250);
-	}, 2600);
+	}, 3000);
 
 	await window.CGBridge.init();
-	if (stats) stats.init(window.CGBridge.sdk(), '0.24.9'); // (tools/build.sh puts the version in)
+	if (stats) stats.init(window.CGBridge.sdk(), '0.24.10'); // (tools/build.sh puts the version in)
 	window.CGBridge.loadingStart();
 
 	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
