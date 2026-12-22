@@ -429,7 +429,7 @@ window.CGBridge = (function () {
 </div>
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6135760,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6195308,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 (async function () {
 	const fill = document.getElementById('fill');
@@ -469,6 +469,7 @@ const GODOT_THREADS_ENABLED = false;
 		'Max gear? Now hold the crown for 60 seconds',
 		'Hold the crown, then stay the king as long as you can',
 		'Falling off the edge costs you half your XP',
+		'Steel chests only open to a diamond sword',
 		'Need a break? Your life waits for you in the lobby',
 		'Every kill gives you stars for the pass',
 		'New quests are waiting every day',
@@ -495,7 +496,7 @@ const GODOT_THREADS_ENABLED = false;
 	}, 3000);
 
 	await window.CGBridge.init();
-	if (stats) stats.init(window.CGBridge.sdk(), '0.24.11'); // (tools/build.sh puts the version in)
+	if (stats) stats.init(window.CGBridge.sdk(), '0.24.12'); // (tools/build.sh puts the version in)
 	window.CGBridge.loadingStart();
 
 	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
